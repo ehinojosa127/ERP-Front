@@ -1,0 +1,63 @@
+import { storeToRefs } from 'pinia'
+import { useOrdersStore } from '@/stores/orders/orders.store'
+
+export function orders() {
+  const store = useOrdersStore()
+  const {
+    orders: items,
+    selectedOrder,
+    statusFilter,
+    paymentStatusFilter,
+    customerFilter,
+    dateFromFilter,
+    dateToFilter,
+    minTotalFilter,
+    maxTotalFilter,
+    hasAdvancedFilters,
+    status,
+    errorMessage,
+    searchTerm,
+    currentPage,
+    pageSize,
+    totalItems,
+    totalPages,
+  } = storeToRefs(store)
+
+  return {
+    orders: items,
+    selectedOrder,
+    statusFilter,
+    paymentStatusFilter,
+    customerFilter,
+    dateFromFilter,
+    dateToFilter,
+    minTotalFilter,
+    maxTotalFilter,
+    hasAdvancedFilters,
+    status,
+    errorMessage,
+    searchTerm,
+    currentPage,
+    pageSize,
+    totalItems,
+    totalPages,
+    fetchOrders: store.fetchOrders,
+    setPage: store.setPage,
+    setSearchTerm: store.setSearchTerm,
+    setStatusFilter: store.setStatusFilter,
+    setPaymentStatusFilter: store.setPaymentStatusFilter,
+    setCustomerFilter: store.setCustomerFilter,
+    setDateRangeFilter: store.setDateRangeFilter,
+    setTotalFilter: store.setTotalFilter,
+    clearAdvancedFilters: store.clearAdvancedFilters,
+    selectOrder: store.selectOrder,
+    loadOrder: store.loadOrder,
+    createOrder: store.createOrder,
+    updateOrder: store.updateOrder,
+    deleteOrder: store.deleteOrder,
+    updateOrderStatus: store.updateOrderStatus,
+    createOrderPayment: store.createOrderPayment,
+    deleteOrderPayment: store.deleteOrderPayment,
+    updateShipmentStatus: store.updateShipmentStatus,
+  }
+}
