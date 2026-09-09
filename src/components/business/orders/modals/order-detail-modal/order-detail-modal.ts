@@ -1,7 +1,9 @@
-import { computed, defineComponent, type PropType } from 'vue'
+import { computed, defineComponent, ref, type PropType } from 'vue'
 import VBadge from '@/components/base/badge/VBadge.vue'
+import VButton from '@/components/base/button/VButton.vue'
 import VModal from '@/components/base/modal/VModal.vue'
 import VTable from '@/components/base/table/VTable.vue'
+import FilePreviewModal from '@/components/base/file-preview/FilePreviewModal.vue'
 import PaymentHistoryList from '@/components/business/shared/payment-history-list/payment-history-list.vue'
 import OrderBillingSection from '@/components/business/orders/order-billing-section/order-billing-section.vue'
 import {
@@ -32,6 +34,9 @@ import {
 import { supplierDisplayName } from '@/core/suppliers/entities/view/supplier.view'
 import { formatCurrency } from '@/utils/currency.util'
 import { formatDate } from '@/utils/date-formatter.util'
+import { downloadAuthenticatedFile } from '@/utils/download.util'
+import { canPreviewFile } from '@/utils/preview.util'
+import { orderShipmentReceiptUrl } from '@/utils/payment-receipt.util'
 
 export interface OrderDetailModalProps {
   modelValue: boolean
@@ -47,8 +52,10 @@ export default defineComponent({
 
   components: {
     VBadge,
+    VButton,
     VModal,
     VTable,
+    FilePreviewModal,
     PaymentHistoryList,
     OrderBillingSection,
   },
@@ -60,8 +67,11 @@ export default defineComponent({
 
   emits: ['update:modelValue'],
 
-  setup(props) {
+  setup(props, { emit }) {
     const order = computed(() => props.order)
+    const isShipmentReceiptPreviewOpen = ref(false)
+    const shipmentReceiptPreviewUrl = ref('')
+    const shipmentReceiptPreviewFilename = ref('comprobante-envio')
 
     const customerLabel = computed(() => {
       const current = order.value
@@ -76,6 +86,39 @@ export default defineComponent({
     const isCancelled = computed(
       () => order.value?.status === ORDER_STATUS.CANCELLED,
     )
+
+    const canPreviewShipmentReceipt = computed(() => {
+      const shipment = order.value?.shipment
+      if (!shipment?.hasReceipt || !shipment.receiptFileName) {
+        return false
+      }
+
+      return canPreviewFile(shipment.receiptFileName, null)
+    })
+
+    function openShipmentReceiptPreview(): void {
+      const current = order.value
+      if (!current?.shipment?.hasReceipt) {
+        return
+      }
+
+      shipmentReceiptPreviewUrl.value = orderShipmentReceiptUrl(current.id)
+      shipmentReceiptPreviewFilename.value =
+        current.shipment.receiptFileName ?? 'comprobante-envio'
+      isShipmentReceiptPreviewOpen.value = true
+    }
+
+    async function downloadShipmentReceipt(): Promise<void> {
+      const current = order.value
+      if (!current?.shipment?.hasReceipt) {
+        return
+      }
+
+      await downloadAuthenticatedFile(
+        orderShipmentReceiptUrl(current.id),
+        current.shipment.receiptFileName ?? 'comprobante-envio',
+      )
+    }
 
     function orderStatusStepState(
       status: OrderStatus,
@@ -154,9 +197,16 @@ export default defineComponent({
     }
 
     return {
+      emit,
       order,
       customerLabel,
       isCancelled,
+      canPreviewShipmentReceipt,
+      isShipmentReceiptPreviewOpen,
+      shipmentReceiptPreviewUrl,
+      shipmentReceiptPreviewFilename,
+      openShipmentReceiptPreview,
+      downloadShipmentReceipt,
       orderStatusStepState,
       shipmentStatusStepState,
       detailSupplierLabel,

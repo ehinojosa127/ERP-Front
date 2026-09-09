@@ -46,11 +46,21 @@ import type { PaymentMethod } from '@/core/shared/enums/payment-method.enum'
 export interface OrderPaymentResponse {
   id: number
   amount: string | number
+  concept?: string | null
   payment_method: PaymentMethod
   payment_date: string
   operation_number: string | null
   receipt_file_name: string | null
   has_receipt?: boolean
+  billing_emission_status?: string | null
+  billing_reference?: {
+    id: number
+    document_kind?: string | null
+    billing_document_id?: string | null
+    series?: string | null
+    number?: number | null
+    full_number?: string | null
+  } | null
   order_id: number
   created_at: string | null
   /** FK numérico o usuario anidado cuando se carga la relación `createdBy`. */
@@ -68,6 +78,9 @@ export interface ShipmentResponse {
   destination: string
   status: ShipmentStatus
   agency_destination: string
+  receipt_file_name?: string | null
+  receipt_file_mime?: string | null
+  has_receipt?: boolean
   order_id: number
   created_at: string | null
   created_by: number | null
@@ -119,11 +132,16 @@ export interface OrderDetail {
 export interface OrderPayment {
   id: number
   amount: number
+  concept: string | null
   paymentMethod: PaymentMethod
   paymentDate: string
   operationNumber: string | null
   receiptFileName: string | null
   hasReceipt: boolean
+  billingEmissionStatus: string | null
+  billingDocumentId: string | null
+  billingFullNumber: string | null
+  billingDocumentKind: string | null
   orderId: number
   createdAt: string | null
   createdBy: number | null
@@ -141,6 +159,8 @@ export interface Shipment {
   destination: string
   status: ShipmentStatus
   agencyDestination: string
+  receiptFileName: string | null
+  hasReceipt: boolean
   orderId: number
   createdAt: string | null
   createdBy: number | null
@@ -214,6 +234,7 @@ export function toOrderPayment(response: OrderPaymentResponse): OrderPayment {
   return {
     id: response.id,
     amount: Number(response.amount),
+    concept: response.concept ?? null,
     paymentMethod: response.payment_method,
     paymentDate: response.payment_date,
     operationNumber: response.operation_number,
@@ -221,6 +242,11 @@ export function toOrderPayment(response: OrderPaymentResponse): OrderPayment {
     hasReceipt: Boolean(
       response.has_receipt ?? response.receipt_file_name,
     ),
+    billingEmissionStatus: response.billing_emission_status ?? null,
+    billingDocumentId:
+      response.billing_reference?.billing_document_id ?? null,
+    billingFullNumber: response.billing_reference?.full_number ?? null,
+    billingDocumentKind: response.billing_reference?.document_kind ?? null,
     orderId: response.order_id,
     createdAt: response.created_at,
     createdBy: createdById,
@@ -240,6 +266,10 @@ export function toShipment(response: ShipmentResponse): Shipment {
     destination: response.destination,
     status: response.status,
     agencyDestination: response.agency_destination,
+    receiptFileName: response.receipt_file_name ?? null,
+    hasReceipt: Boolean(
+      response.has_receipt ?? response.receipt_file_name,
+    ),
     orderId: response.order_id,
     createdAt: response.created_at,
     createdBy: response.created_by,

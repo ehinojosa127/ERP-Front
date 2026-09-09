@@ -3,6 +3,7 @@ import {
   defineComponent,
   ref,
   watch,
+  type PropType,
 } from 'vue'
 
 import VButton from '@/components/base/button/VButton.vue'
@@ -12,7 +13,10 @@ import VSelect from '@/components/base/select/VSelect.vue'
 import VFileUpload from '@/components/base/file-upload/VFileUpload.vue'
 import FilePreviewModal from '@/components/base/file-preview/FilePreviewModal.vue'
 
-import type { RegisterPaymentPayload } from '@/core/shared/entities/payment.entity'
+import type {
+  PaymentCondition,
+  RegisterPaymentPayload,
+} from '@/core/shared/entities/payment.entity'
 import {
   PAYMENT_METHOD,
   PAYMENT_METHOD_OPTIONS,
@@ -29,11 +33,21 @@ import {
   VALIDATION_MESSAGES,
 } from '@/utils/validation-messages.util'
 
+export interface BillingDocumentOption {
+  value: string
+  label: string
+  disabled?: boolean
+}
+
 export interface RegisterPaymentModalProps {
   modelValue: boolean
   remainingAmount: number
   title?: string
   loading?: boolean
+  /** Solo pedidos: emitir CPE desde el pago. */
+  enableBilling?: boolean
+  billingOptions?: BillingDocumentOption[]
+  suggestedConcept?: string | null
 }
 
 export interface RegisterPaymentModalEmits {
@@ -46,6 +60,8 @@ interface FieldErrors {
   paymentMethod?: string
   paymentDate?: string
   receiptFile?: string
+  concept?: string
+  documentKind?: string
 }
 
 export default defineComponent({
@@ -77,6 +93,18 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
+    enableBilling: {
+      type: Boolean,
+      default: false,
+    },
+    billingOptions: {
+      type: Array as PropType<BillingDocumentOption[]>,
+      default: () => [],
+    },
+    suggestedConcept: {
+      type: String as PropType<string | null>,
+      default: null,
+    },
   },
 
   emits: ['update:modelValue', 'submit'],
@@ -90,15 +118,63 @@ export default defineComponent({
     const operationNumber = ref('')
     const receiptFile = ref<File | null>(null)
     const receiptFileLabel = ref('')
+    const concept = ref('')
+    const conceptTouched = ref(false)
+    const emitDocument = ref(false)
+    const documentKind = ref('receipt')
+    const paymentCondition = ref<PaymentCondition>('cash')
     const isLocalPreviewOpen = ref(false)
 
     const paymentMethodOptions = PAYMENT_METHOD_OPTIONS
+    const paymentConditionOptions = [
+      { value: 'cash', label: 'Contado' },
+      { value: 'credit', label: 'Crédito' },
+    ]
 
     const canPreviewReceipt = computed(() =>
       receiptFile.value
         ? canPreviewFile(receiptFile.value.name, receiptFile.value.type)
         : false,
     )
+
+    const enabledBillingOptions = computed(() =>
+      props.billingOptions.filter((option) => !option.disabled),
+    )
+
+    const isFullPayment = computed(() => {
+      const parsed = Number(amount.value)
+
+      return (
+        !Number.isNaN(parsed) &&
+        parsed > 0 &&
+        Math.abs(parsed - props.remainingAmount) < 0.00001
+      )
+    })
+
+    function applySuggestedConcept(): void {
+      if (!props.suggestedConcept) {
+        return
+      }
+
+      if (isFullPayment.value) {
+        if (!conceptTouched.value || concept.value.trim() === '') {
+          concept.value = props.suggestedConcept
+          conceptTouched.value = false
+        }
+
+        return
+      }
+
+      // Adelanto: no forzar el listado de productos.
+      if (!conceptTouched.value && concept.value === props.suggestedConcept) {
+        concept.value = ''
+      }
+    }
+
+    function onConceptInput(value: string): void {
+      concept.value = value
+      conceptTouched.value = true
+    }
 
     function resetForm(): void {
       formError.value = ''
@@ -109,6 +185,12 @@ export default defineComponent({
       operationNumber.value = ''
       receiptFile.value = null
       receiptFileLabel.value = ''
+      concept.value = ''
+      conceptTouched.value = false
+      emitDocument.value = false
+      documentKind.value =
+        enabledBillingOptions.value[0]?.value ?? 'receipt'
+      paymentCondition.value = 'cash'
     }
 
     function onReceiptFileChange(file: File | null): void {
@@ -142,6 +224,10 @@ export default defineComponent({
         )
       }
 
+      if (props.enableBilling && emitDocument.value && !documentKind.value) {
+        errors.documentKind = 'Selecciona el tipo de comprobante.'
+      }
+
       fieldErrors.value = errors
 
       return Object.keys(errors).length === 0
@@ -164,6 +250,16 @@ export default defineComponent({
         paymentDate: paymentDate.value,
         operationNumber: operationNumber.value.trim() || null,
         receiptFile: receiptFile.value,
+        concept: concept.value.trim() || null,
+        emitDocument: props.enableBilling ? emitDocument.value : false,
+        documentKind:
+          props.enableBilling && emitDocument.value
+            ? documentKind.value
+            : null,
+        paymentCondition:
+          props.enableBilling && emitDocument.value
+            ? paymentCondition.value
+            : 'cash',
       })
     }
 
@@ -173,6 +269,17 @@ export default defineComponent({
         if (isOpen) {
           resetForm()
         }
+      },
+    )
+
+    watch(amount, () => {
+      applySuggestedConcept()
+    })
+
+    watch(
+      () => props.suggestedConcept,
+      () => {
+        applySuggestedConcept()
       },
     )
 
@@ -186,7 +293,14 @@ export default defineComponent({
       operationNumber,
       receiptFile,
       receiptFileLabel,
+      concept,
+      onConceptInput,
+      emitDocument,
+      documentKind,
+      paymentCondition,
       paymentMethodOptions,
+      paymentConditionOptions,
+      enabledBillingOptions,
       onReceiptFileChange,
       submit,
       isLocalPreviewOpen,

@@ -9,6 +9,10 @@ export function orderPaymentReceiptUrl(
   return `${API_BASE}${API_ENDPOINTS.ORDERS.PAYMENT_RECEIPT(orderId, paymentId)}`
 }
 
+export function orderShipmentReceiptUrl(orderId: number): string {
+  return `${API_BASE}${API_ENDPOINTS.ORDERS.SHIPMENT_RECEIPT(orderId)}`
+}
+
 export function purchasePaymentReceiptUrl(
   purchaseId: number,
   paymentId: number,

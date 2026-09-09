@@ -18,7 +18,6 @@ export interface CreateOrderCommand {
   orderDate: string
   observations: string | null
   details: OrderDetailInput[]
-  documentKind?: string | null
 }
 
 export interface UpdateOrderCommand extends CreateOrderCommand {
@@ -32,6 +31,7 @@ export interface OrderShipmentInput {
   shippingKey: string
   destination: string
   agencyDestination: string
+  receiptFile?: File | null
 }
 
 export interface UpdateOrderStatusCommand {
@@ -47,6 +47,11 @@ export interface CreateOrderPaymentCommand {
   paymentDate: string
   operationNumber?: string | null
   receiptFile?: File | null
+  concept?: string | null
+  emitDocument?: boolean
+  documentKind?: string | null
+  series?: string | null
+  paymentCondition?: 'cash' | 'credit'
 }
 
 export interface DeleteOrderPaymentCommand {

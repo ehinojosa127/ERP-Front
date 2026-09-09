@@ -24,11 +24,14 @@ import {
 export interface PaymentHistoryEntry {
   id: number
   amount: number
+  concept?: string | null
   paymentMethod: PaymentMethod
   paymentDate: string
   operationNumber: string | null
   receiptFileName: string | null
   hasReceipt: boolean
+  billingFullNumber?: string | null
+  billingDocumentKind?: string | null
   createdAt: string | null
   createdByUsername?: string | null
 }

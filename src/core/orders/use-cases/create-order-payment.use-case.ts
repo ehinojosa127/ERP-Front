@@ -11,6 +11,11 @@ import {
 import type { CreateOrderPaymentPort } from '@/core/orders/ports/orders.ports'
 import { buildPaymentFormData } from '@/core/shared/utils/payment-form.util'
 
+interface CreateOrderPaymentResponse {
+  payment: OrderPaymentResponse
+  billing_error?: string | null
+}
+
 export class CreateOrderPaymentUseCase
   extends SingletonBase
   implements CreateOrderPaymentPort
@@ -22,13 +27,23 @@ export class CreateOrderPaymentUseCase
       paymentDate: command.paymentDate,
       operationNumber: command.operationNumber ?? null,
       receiptFile: command.receiptFile ?? null,
+      concept: command.concept ?? null,
+      emitDocument: command.emitDocument,
+      documentKind: command.documentKind,
+      series: command.series,
+      paymentCondition: command.paymentCondition,
     })
 
-    const response = await httpAdapter.post<ApiEnvelope<OrderPaymentResponse>>(
-      API_ENDPOINTS.ORDERS.PAYMENTS(command.orderId),
-      formData,
-    )
+    const response = await httpAdapter.post<
+      ApiEnvelope<OrderPaymentResponse | CreateOrderPaymentResponse>
+    >(API_ENDPOINTS.ORDERS.PAYMENTS(command.orderId), formData)
 
-    return toOrderPayment(response.data)
+    const payload = response.data
+    const paymentResponse =
+      payload && typeof payload === 'object' && 'payment' in payload
+        ? (payload as CreateOrderPaymentResponse).payment
+        : (payload as OrderPaymentResponse)
+
+    return toOrderPayment(paymentResponse)
   }
 }

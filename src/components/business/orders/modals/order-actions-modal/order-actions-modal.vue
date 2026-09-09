@@ -43,8 +43,6 @@
         </div>
       </div>
 
-      <OrderBillingSection :order-id="order.id" />
-
       <section class="flex flex-col gap-2">
         <h3 class="text-sm font-semibold text-foreground">
           Flujo del pedido
@@ -109,6 +107,10 @@
             <p class="font-medium tabular-nums">
               {{ order.shipment.shippingKey }}
             </p>
+          </div>
+          <div v-if="order.shipment.hasReceipt" class="text-sm sm:col-span-2">
+            <p class="text-muted">Comprobante</p>
+            <p class="font-medium">{{ order.shipment.receiptFileName }}</p>
           </div>
         </div>
         <div>
@@ -290,13 +292,42 @@
           :options="agencyOptions"
           :error="shipmentFieldErrors.agencyDestination"
         />
+
+        <VFileUpload
+          id="order-ship-receipt-file"
+          label="Comprobante de envío"
+          :file-name="shipmentForm.receiptFileLabel"
+          :error="shipmentFieldErrors.receiptFile"
+          @change="onShipmentReceiptChange"
+        />
+
+        <div v-if="canPreviewShipmentReceipt" class="flex justify-end">
+          <VButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            :disabled="isUpdatingStatus"
+            @click="isShipmentReceiptPreviewOpen = true"
+          >
+            Ver comprobante seleccionado
+          </VButton>
+        </div>
       </div>
     </VConfirmDialog>
+
+    <FilePreviewModal
+      v-model="isShipmentReceiptPreviewOpen"
+      :file="shipmentForm.receiptFile"
+      :filename="shipmentForm.receiptFileLabel || 'comprobante-envio'"
+    />
 
     <RegisterPaymentModal
       v-model="isPaymentModalOpen"
       :remaining-amount="order?.remainingAmount ?? 0"
       :loading="isRegisteringPayment"
+      enable-billing
+      :billing-options="paymentBillingOptions"
+      :suggested-concept="suggestedPaymentConcept"
       @submit="registerPayment"
     />
   </VModal>

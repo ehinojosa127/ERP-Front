@@ -9,7 +9,6 @@
   >
     <VForm :submitting="isSubmitting" @submit="handleSubmit">
       <VAlert v-if="formError" :message="formError" />
-      <VAlert v-if="billingNotice" :message="billingNotice" />
 
       <div class="grid gap-4 sm:grid-cols-2">
         <div class="flex flex-col gap-1.5">
@@ -46,22 +45,6 @@
           required
           :disabled="isSubmitting"
           :error="fieldErrors.orderDate"
-        />
-
-        <VSelect
-          v-if="!isEditing && canIssueDocument"
-          id="order-document-kind"
-          v-model="form.documentKind"
-          label="Tipo de comprobante"
-          name="document_kind"
-          :options="documentKindOptions"
-          :disabled="isSubmitting || !canSubmitBilling"
-          required
-          :hint="
-            !canSubmitBilling
-              ? 'Sin permiso de emisión solo puedes registrar una nota de venta.'
-              : 'La nota de venta es interna. Boleta y factura se envían a SUNAT.'
-          "
         />
 
         <VTextarea

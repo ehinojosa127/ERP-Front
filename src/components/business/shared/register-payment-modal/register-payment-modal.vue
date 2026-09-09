@@ -32,6 +32,17 @@
         :error="fieldErrors.amount"
       />
 
+      <VInput
+        id="payment-concept"
+        :model-value="concept"
+        label="Concepto"
+        name="concept"
+        placeholder="Ej. Adelanto de traje..."
+        :disabled="loading"
+        :error="fieldErrors.concept"
+        @update:model-value="onConceptInput"
+      />
+
       <VSelect
         id="payment-method"
         v-model="paymentMethod"
@@ -83,6 +94,41 @@
           Ver comprobante seleccionado
         </VButton>
       </div>
+
+      <template v-if="enableBilling">
+        <label class="flex items-center gap-2 text-sm text-foreground">
+          <input
+            v-model="emitDocument"
+            type="checkbox"
+            class="size-4"
+            :disabled="loading"
+          >
+          Emitir comprobante
+        </label>
+
+        <template v-if="emitDocument">
+          <VSelect
+            id="payment-document-kind"
+            v-model="documentKind"
+            label="Tipo de comprobante"
+            name="document_kind"
+            required
+            :options="enabledBillingOptions"
+            :disabled="loading"
+            :error="fieldErrors.documentKind"
+          />
+
+          <VSelect
+            id="payment-condition"
+            v-model="paymentCondition"
+            label="Condición de pago"
+            name="payment_condition"
+            required
+            :options="paymentConditionOptions"
+            :disabled="loading"
+          />
+        </template>
+      </template>
     </div>
 
     <template #footer>

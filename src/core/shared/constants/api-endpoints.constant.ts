@@ -70,6 +70,8 @@ export const API_ENDPOINTS = {
     PAYMENT_RECEIPT: (orderId: number, paymentId: number): string =>
       `/orders/${orderId}/payments/${paymentId}/receipt`,
     SHIPMENT: (orderId: number): string => `/orders/${orderId}/shipment`,
+    SHIPMENT_RECEIPT: (orderId: number): string =>
+      `/orders/${orderId}/shipment/receipt`,
     SHIPMENT_STATUS: (orderId: number): string =>
       `/orders/${orderId}/shipment/status`,
     BILLING: (orderId: number): string => `/orders/${orderId}/billing`,

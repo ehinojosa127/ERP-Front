@@ -3,12 +3,15 @@ import VAutocomplete from '@/components/base/autocomplete/VAutocomplete.vue'
 import VBadge from '@/components/base/badge/VBadge.vue'
 import VButton from '@/components/base/button/VButton.vue'
 import VAlert from '@/components/base/feedback/VAlert.vue'
+import VFileUpload from '@/components/base/file-upload/VFileUpload.vue'
 import VInput from '@/components/base/input/VInput.vue'
 import VConfirmDialog from '@/components/base/modal/VConfirmDialog.vue'
 import VModal from '@/components/base/modal/VModal.vue'
+import FilePreviewModal from '@/components/base/file-preview/FilePreviewModal.vue'
 import PaymentHistoryList from '@/components/business/shared/payment-history-list/payment-history-list.vue'
 import RegisterPaymentModal from '@/components/business/shared/register-payment-modal/register-payment-modal.vue'
-import OrderBillingSection from '@/components/business/orders/order-billing-section/order-billing-section.vue'
+import type { BillingDocumentOption } from '@/components/business/shared/register-payment-modal/register-payment-modal'
+import { BillingService } from '@/core/billing/services/billing.service'
 import { orders } from '@/composables/orders/orders.composable'
 import type { RegisterPaymentPayload } from '@/core/shared/entities/payment.entity'
 import {
@@ -40,6 +43,7 @@ import {
   todayDateInputValue,
 } from '@/utils/date-input.util'
 import { normalizeError } from '@/utils/error-normalizer.util'
+import { canPreviewFile } from '@/utils/preview.util'
 import {
   FIELD_LABELS,
   VALIDATION_MESSAGES,
@@ -62,6 +66,8 @@ interface ShipmentFormState {
   shippingKey: string
   destination: string
   agencyDestination: string
+  receiptFile: File | null
+  receiptFileLabel: string
 }
 
 interface ShipmentFieldErrors {
@@ -70,6 +76,7 @@ interface ShipmentFieldErrors {
   shippingKey?: string
   destination?: string
   agencyDestination?: string
+  receiptFile?: string
 }
 
 const SHIPPING_KEY_LENGTH = 4
@@ -83,12 +90,13 @@ export default defineComponent({
     VBadge,
     VButton,
     VAlert,
+    VFileUpload,
     VInput,
     VConfirmDialog,
     VModal,
+    FilePreviewModal,
     PaymentHistoryList,
     RegisterPaymentModal,
-    OrderBillingSection,
   },
 
   props: {
@@ -110,6 +118,20 @@ export default defineComponent({
   const paymentError = ref('')
   const shipmentError = ref('')
   const isPaymentModalOpen = ref(false)
+  const paymentBillingOptions = ref<BillingDocumentOption[]>([])
+  const billingService = BillingService.getInstance()
+
+  const suggestedPaymentConcept = computed(() => {
+    const current = order.value
+    if (!current?.details?.length) {
+      return null
+    }
+
+    return current.details
+      .map((detail) => `${detail.displayName} x${detail.quantity}`)
+      .join(', ')
+  })
+
   const isUpdatingStatus = ref(false)
   const isRegisteringPayment = ref(false)
   const isDeletingPayment = ref(false)
@@ -127,7 +149,10 @@ export default defineComponent({
     shippingKey: '',
     destination: '',
     agencyDestination: '',
+    receiptFile: null,
+    receiptFileLabel: '',
   })
+  const isShipmentReceiptPreviewOpen = ref(false)
 
   const order = computed(() => props.order)
 
@@ -230,9 +255,29 @@ export default defineComponent({
     shipmentForm.shippingKey = ''
     shipmentForm.destination = customer?.city ?? ''
     shipmentForm.agencyDestination = customer?.agencyDestination ?? ''
+    shipmentForm.receiptFile = null
+    shipmentForm.receiptFileLabel = ''
     shipmentFieldErrors.value = {}
     shipmentError.value = ''
   }
+
+  function onShipmentReceiptChange(file: File | null): void {
+    shipmentForm.receiptFile = file
+    shipmentForm.receiptFileLabel = file?.name ?? ''
+    shipmentFieldErrors.value = {
+      ...shipmentFieldErrors.value,
+      receiptFile: undefined,
+    }
+  }
+
+  const canPreviewShipmentReceipt = computed(() =>
+    shipmentForm.receiptFile
+      ? canPreviewFile(
+          shipmentForm.receiptFile.name,
+          shipmentForm.receiptFile.type,
+        )
+      : false,
+  )
 
   function openShipForm(): void {
     resetShipmentForm()
@@ -340,6 +385,7 @@ export default defineComponent({
           shippingKey: shipmentForm.shippingKey.trim(),
           destination: shipmentForm.destination.trim(),
           agencyDestination: shipmentForm.agencyDestination.trim(),
+          receiptFile: shipmentForm.receiptFile,
         },
       })
       isShipFormOpen.value = false
@@ -422,12 +468,30 @@ export default defineComponent({
     }
   }
 
-  function openPaymentModal(): void {
+  async function openPaymentModal(): Promise<void> {
     if (!canRegisterPayment.value || isRegisteringPayment.value) {
       return
     }
 
     paymentError.value = ''
+    const current = order.value
+    if (current) {
+      try {
+        const caps = await billingService.getOrderCapabilities(current.id)
+        paymentBillingOptions.value = caps.options.map((option) => ({
+          value: option.kind,
+          label: option.label,
+          disabled: !option.enabled,
+        }))
+      } catch {
+        paymentBillingOptions.value = [
+          { value: 'sales_note', label: 'Nota de venta' },
+          { value: 'receipt', label: 'Boleta electrónica' },
+          { value: 'invoice', label: 'Factura electrónica' },
+        ]
+      }
+    }
+
     isPaymentModalOpen.value = true
   }
 
@@ -449,6 +513,10 @@ export default defineComponent({
         paymentDate: payload.paymentDate,
         operationNumber: payload.operationNumber,
         receiptFile: payload.receiptFile,
+        concept: payload.concept,
+        emitDocument: payload.emitDocument,
+        documentKind: payload.documentKind,
+        paymentCondition: payload.paymentCondition,
       })
       isPaymentModalOpen.value = false
       emit('updated')
@@ -548,8 +616,13 @@ export default defineComponent({
     paymentError,
     shipmentError,
     isPaymentModalOpen,
+    paymentBillingOptions,
+    suggestedPaymentConcept,
     shipmentForm,
     shipmentFieldErrors,
+    onShipmentReceiptChange,
+    canPreviewShipmentReceipt,
+    isShipmentReceiptPreviewOpen,
     isUpdatingStatus,
     isRegisteringPayment,
     isDeletingPayment,

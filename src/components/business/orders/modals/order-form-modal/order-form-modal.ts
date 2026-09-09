@@ -15,7 +15,6 @@ import ProductFormModal from '@/components/business/inventory/products/modals/pr
 import type { ProductSavedPayload } from '@/components/business/inventory/products/modals/product-form-modal/product-form-modal'
 import SupplierFormModal from '@/components/business/suppliers/modals/supplier-form-modal/supplier-form-modal.vue'
 import type { SupplierSavedPayload } from '@/components/business/suppliers/modals/supplier-form-modal/supplier-form-modal'
-import { BillingService } from '@/core/billing/services/billing.service'
 import {
   customerFullName,
   type Customer,
@@ -31,7 +30,6 @@ import {
   LOOKUP_PAGE_SIZE,
 } from '@/core/shared/constants/pagination.constant'
 import { PERMISSION_REQUIREMENTS } from '@/core/shared/constants/permissions.constant'
-import { permissions } from '@/composables/auth/permissions.composable'
 import { orders } from '@/composables/orders/orders.composable'
 import {
   FULFILLMENT_TYPE,
@@ -78,7 +76,6 @@ interface OrderFormState {
   customerId: string
   orderDate: string
   observations: string
-  documentKind: string
   details: DetailDraft[]
 }
 
@@ -137,8 +134,6 @@ export default defineComponent({
 
   setup(props, { emit }) {
   const { createOrder, updateOrder } = orders()
-  const billingService = BillingService.getInstance()
-  const { hasPermissions } = permissions()
   const customersService = CustomersService.getInstance()
   const productsService = ProductsService.getInstance()
   const suppliersService = SuppliersService.getInstance()
@@ -147,7 +142,6 @@ export default defineComponent({
     customerId: '',
     orderDate: todayDateInputValue(),
     observations: '',
-    documentKind: 'sales_note',
     details: [emptyDetail()],
   })
   const fieldErrors = ref<OrderFieldErrors>({})
@@ -161,21 +155,6 @@ export default defineComponent({
   const isSupplierFormOpen = ref(false)
   const detailTargetForNewProduct = ref<string | null>(null)
   const detailTargetForNewSupplier = ref<string | null>(null)
-
-  const billingNotice = ref('')
-
-  const canIssueDocument = computed(() =>
-    hasPermissions(PERMISSION_REQUIREMENTS.ORDERS_CREATE),
-  )
-
-  const canSubmitBilling = computed(() =>
-    hasPermissions(PERMISSION_REQUIREMENTS.BILLING_ISSUE),
-  )
-
-  const documentKindOptions = ref<SelectOption[]>([
-    { label: 'Nota de venta (interna)', value: 'sales_note' },
-    { label: 'Boleta electrónica', value: 'receipt' },
-  ])
 
   const isEditing = computed(() => props.order !== null)
   const title = computed(() =>
@@ -326,33 +305,6 @@ export default defineComponent({
       label: supplierDisplayName(item),
       value: String(item.id),
     }))
-
-    try {
-      const capabilities = await billingService.getIssuerCapabilities()
-      const options: SelectOption[] = [
-        { label: 'Nota de venta (interna)', value: 'sales_note' },
-      ]
-      if (canSubmitBilling.value && capabilities.canIssueReceipt) {
-        options.push({ label: 'Boleta electrónica', value: 'receipt' })
-      }
-      if (canSubmitBilling.value && capabilities.canIssueInvoice) {
-        options.push({ label: 'Factura electrónica', value: 'invoice' })
-      }
-      documentKindOptions.value = options
-      if (!options.some((option) => option.value === form.documentKind)) {
-        form.documentKind = 'sales_note'
-      }
-    } catch {
-      documentKindOptions.value = canSubmitBilling.value
-        ? [
-            { label: 'Nota de venta (interna)', value: 'sales_note' },
-            { label: 'Boleta electrónica', value: 'receipt' },
-          ]
-        : [{ label: 'Nota de venta (interna)', value: 'sales_note' }]
-      if (!documentKindOptions.value.some((option) => option.value === form.documentKind)) {
-        form.documentKind = 'sales_note'
-      }
-    }
   }
 
   function populateFromOrder(order: Order): void {
@@ -384,13 +336,11 @@ export default defineComponent({
       form.customerId = ''
       form.orderDate = todayDateInputValue()
       form.observations = ''
-      form.documentKind = 'sales_note'
       form.details = [emptyDetail()]
     }
 
     fieldErrors.value = {}
     formError.value = ''
-    billingNotice.value = ''
     isCustomerFormOpen.value = false
     isProductFormOpen.value = false
     isSupplierFormOpen.value = false
@@ -621,25 +571,14 @@ export default defineComponent({
       return
     }
 
-    if (
-      (form.documentKind === 'invoice' || form.documentKind === 'receipt') &&
-      !canSubmitBilling.value
-    ) {
-      formError.value =
-        'No tienes permiso para emitir boletas o facturas. Usa una nota de venta o solicita el permiso de emisión.'
-      return
-    }
-
     isSubmitting.value = true
     formError.value = ''
-    billingNotice.value = ''
 
     const payload = {
       customerId: Number(form.customerId),
       orderDate: form.orderDate,
       observations: form.observations.trim() || null,
       details: buildDetails(),
-      documentKind: form.documentKind || null,
     }
 
     try {
@@ -650,21 +589,7 @@ export default defineComponent({
         emit('saved', updated.orderNumber)
       } else {
         const created = await createOrder(payload)
-        if (created.billingError) {
-          billingNotice.value = `Pedido creado. Facturación: ${created.billingError}`
-        } else if (created.billing?.sunatRejected) {
-          billingNotice.value = `Pedido creado. SUNAT rechazó el comprobante: ${created.billing.sunatMessage ?? 'Revisar detalle en facturación.'}`
-        } else if (created.billing?.warning) {
-          billingNotice.value = `Pedido creado. ${created.billing.warning}`
-        } else if (created.billing?.document || created.billing?.salesNote) {
-          billingNotice.value = 'Pedido y comprobante registrados correctamente.'
-        }
         emit('saved', created.order.orderNumber)
-      }
-
-      if (!billingNotice.value) {
-        close()
-        return
       }
 
       close()
@@ -692,12 +617,8 @@ export default defineComponent({
     form,
     fieldErrors,
     formError,
-    billingNotice,
     isSubmitting,
     canSubmit,
-    canIssueDocument,
-    canSubmitBilling,
-    documentKindOptions,
     isEditing,
     title,
     submitLabel,

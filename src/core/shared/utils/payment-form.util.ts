@@ -15,6 +15,24 @@ export function appendPaymentFormData(
   if (payload.receiptFile) {
     formData.append('receipt_file', payload.receiptFile)
   }
+
+  if (payload.concept?.trim()) {
+    formData.append('concept', payload.concept.trim())
+  }
+
+  if (payload.emitDocument) {
+    formData.append('emit_document', '1')
+    if (payload.documentKind) {
+      formData.append('document_kind', payload.documentKind)
+    }
+    if (payload.series?.trim()) {
+      formData.append('series', payload.series.trim().toUpperCase())
+    }
+    formData.append(
+      'payment_condition',
+      payload.paymentCondition ?? 'cash',
+    )
+  }
 }
 
 export function buildPaymentFormData(

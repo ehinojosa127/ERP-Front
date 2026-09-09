@@ -165,6 +165,31 @@
               {{ SHIPMENT_STATUS_LABELS[order.shipment.status] }}
             </VBadge>
           </div>
+          <div v-if="order.shipment.hasReceipt" class="sm:col-span-2">
+            <p class="text-xs font-medium uppercase tracking-wide text-muted">
+              Comprobante de envío
+            </p>
+            <p class="text-sm text-foreground">
+              {{ order.shipment.receiptFileName }}
+            </p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <VButton
+                v-if="canPreviewShipmentReceipt"
+                size="sm"
+                variant="ghost"
+                @click="openShipmentReceiptPreview"
+              >
+                Ver
+              </VButton>
+              <VButton
+                size="sm"
+                variant="ghost"
+                @click="downloadShipmentReceipt"
+              >
+                Descargar
+              </VButton>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -256,4 +281,10 @@
       </section>
     </div>
   </VModal>
+
+  <FilePreviewModal
+    v-model="isShipmentReceiptPreviewOpen"
+    :url="shipmentReceiptPreviewUrl"
+    :filename="shipmentReceiptPreviewFilename"
+  />
 </template>

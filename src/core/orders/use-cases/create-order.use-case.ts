@@ -42,10 +42,6 @@ export class CreateOrderUseCase
       details: mapDetails(command),
     }
 
-    if (command.documentKind) {
-      body.document_kind = command.documentKind
-    }
-
     const response = await httpAdapter.post<
       ApiEnvelope<OrderResponse> & {
         billing?: Record<string, unknown> | null

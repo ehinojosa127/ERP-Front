@@ -14,11 +14,23 @@
         <p class="font-medium tabular-nums text-foreground">
           {{ formatCurrency(payment.amount) }}
         </p>
+        <p v-if="payment.concept" class="text-sm text-foreground">
+          {{ payment.concept }}
+        </p>
         <p class="text-muted">
           {{ PAYMENT_METHOD_LABELS[payment.paymentMethod] }}
           · {{ formatDate(payment.paymentDate) }}
           <span v-if="payment.operationNumber">
             · Op. {{ payment.operationNumber }}
+          </span>
+        </p>
+        <p
+          v-if="payment.billingFullNumber"
+          class="text-xs font-medium text-foreground"
+        >
+          CPE: {{ payment.billingFullNumber }}
+          <span v-if="payment.billingDocumentKind" class="text-muted">
+            ({{ payment.billingDocumentKind }})
           </span>
         </p>
         <p v-if="payment.createdByUsername" class="text-xs text-muted">
