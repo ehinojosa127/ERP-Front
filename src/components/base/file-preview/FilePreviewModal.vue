@@ -12,6 +12,12 @@
       <p v-else-if="error" class="text-sm text-[var(--color-danger)]">
         {{ error }}
       </p>
+      <p
+        v-else-if="infoMessage"
+        class="rounded-lg border border-border-default bg-surface-muted p-4 text-sm text-muted"
+      >
+        {{ infoMessage }}
+      </p>
 
       <iframe
         v-else-if="previewKind === 'pdf' && objectUrl"

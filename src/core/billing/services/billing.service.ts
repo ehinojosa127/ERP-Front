@@ -7,6 +7,7 @@ import type {
   PaginatedResult,
 } from '@/core/shared/entities/api-response.entity'
 import { toPaginatedResult } from '@/utils/pagination.util'
+import { resolveApiBaseUrl } from '@/core/shared/utils/api-base-url.util'
 import {
   toBillingDocument,
   toOrderBillingInfo,
@@ -183,8 +184,7 @@ export class BillingService extends SingletonBase {
   }
 
   downloadUrl(id: string, kind: 'pdf' | 'xml' | 'cdr'): string {
-    const base = import.meta.env.VITE_API_BASE_URL ?? '/api'
-    return `${base}${API_ENDPOINTS.BILLING.FILE(id, kind)}`
+    return `${resolveApiBaseUrl()}${API_ENDPOINTS.BILLING.FILE(id, kind)}`
   }
 
   async listPdfTemplates(): Promise<BillingPdfTemplateOption[]> {

@@ -2,10 +2,10 @@
 
 <template>
   <VPageLayout
-    title="Facturación"
-    description="Consulta comprobantes internos y electrónicos emitidos."
+    title="Documentos de venta"
+    description="Consulta las notas de venta emitidas."
   >
-    <div class="mb-4 grid gap-3 md:grid-cols-4">
+    <div class="mb-4 grid gap-3 md:grid-cols-3">
       <VInput
         v-model="search"
         label="Buscar"
@@ -24,7 +24,9 @@
         :options="documentStatusOptions"
         @update:model-value="applyFilters"
       />
+      <!-- OCULTO_FACTURACION_ELECTRONICA: filtro SUNAT conservado para reactivación. -->
       <VSelect
+        v-if="SHOW_ELECTRONIC_BILLING"
         v-model="sunatStatus"
         label="Estado SUNAT"
         :options="sunatStatusOptions"

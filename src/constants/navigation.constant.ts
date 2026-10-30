@@ -65,7 +65,7 @@ export const SIDEBAR_SECTIONS: readonly NavigationSection[] = [
         permissions: PERMISSION_REQUIREMENTS.ORDERS_VIEW,
       },
       {
-        label: 'Facturación',
+        label: 'Documentos de venta',
         routeName: ROUTES.BILLING.LIST.NAME,
         icon: 'billing',
         permissions: PERMISSION_REQUIREMENTS.BILLING_VIEW,

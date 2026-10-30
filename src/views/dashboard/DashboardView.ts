@@ -1,3 +1,5 @@
+// OCULTO_FACTURACION_ELECTRONICA: visibilidad centralizada; lógica electrónica conservada.
+import { SHOW_ELECTRONIC_BILLING } from '@/core/billing/constants/billing-visibility.constant'
 import { computed, defineComponent, onMounted } from 'vue'
 
 import VAlert from '@/components/base/feedback/VAlert.vue'
@@ -57,6 +59,7 @@ export default defineComponent({
     })
 
     return {
+    SHOW_ELECTRONIC_BILLING,
       summary,
       isLoading,
       errorMessage,

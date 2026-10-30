@@ -3,6 +3,7 @@ import {
   type SessionTokens,
   type SessionTokensResponse,
 } from '@/core/shared/entities/session-tokens.entity'
+import { resolveMediaUrl } from '@/core/shared/utils/api-base-url.util'
 
 /**
  * `permissions` llega como bitmask hexadecimal, no como arreglo de ids.
@@ -45,7 +46,7 @@ export function toAuthUser(response: AuthUserResponse): AuthUser {
     roleId: response.role_id,
     roleName: response.role_name,
     permissionsMask: response.permissions ?? '',
-    avatarUrl: response.avatar_url ?? null,
+    avatarUrl: resolveMediaUrl(response.avatar_url ?? null),
   }
 }
 

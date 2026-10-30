@@ -148,8 +148,9 @@
           </p>
         </VCard>
 
+        <!-- OCULTO_FACTURACION_ELECTRONICA: resumen electrónico conservado. -->
         <VCard
-          v-if="summary.billing"
+          v-if="SHOW_ELECTRONIC_BILLING && summary.billing"
           title="Facturación electrónica"
           subtitle="Documentos SUNAT vía BillingService"
         >

@@ -1,3 +1,5 @@
+// OCULTO_FACTURACION_ELECTRONICA: visibilidad centralizada; lógica electrónica conservada.
+import { SHOW_ELECTRONIC_BILLING, isVisibleBillingKind } from '@/core/billing/constants/billing-visibility.constant'
 import { computed, defineComponent, ref, watch, type PropType } from 'vue'
 import VAlert from '@/components/base/feedback/VAlert.vue'
 import VBadge from '@/components/base/badge/VBadge.vue'
@@ -70,7 +72,7 @@ export default defineComponent({
       return null
     }
 
-    if (current.document) {
+    if (current.document && isVisibleBillingKind(current.document.documentType)) {
       return current.document
     }
 
@@ -124,10 +126,10 @@ export default defineComponent({
 
     try {
       const result = await service.getOrderCapabilities(props.orderId)
-      capabilities.value = result.options
+      capabilities.value = result.options.filter(option => isVisibleBillingKind(option.kind))
       billingAvailable.value = result.billingAvailable
-      const firstEnabled = result.options.find((option) => option.enabled)
-      selectedKind.value = firstEnabled?.kind ?? result.options[0]?.kind ?? ''
+      const firstEnabled = capabilities.value.find((option) => option.enabled)
+      selectedKind.value = firstEnabled?.kind ?? capabilities.value[0]?.kind ?? ''
     } catch (error) {
       actionError.value = normalizeError(error).message
     }
@@ -139,7 +141,8 @@ export default defineComponent({
   }
 
   async function issueDocument(): Promise<void> {
-    if (!props.orderId || !selectedKind.value) {
+    // OCULTO_FACTURACION_ELECTRONICA: solo permitir seleccionar las capacidades visibles y habilitadas.
+    if (!props.orderId || !capabilities.value.some(option => option.kind === selectedKind.value && option.enabled)) {
       return
     }
 
@@ -218,6 +221,7 @@ export default defineComponent({
   )
 
   return {
+    SHOW_ELECTRONIC_BILLING,
     info,
     activeDocument,
     hasDocument,

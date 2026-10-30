@@ -28,7 +28,7 @@ const GROUP_LABELS: Record<string, string> = {
   customers: 'Clientes',
   suppliers: 'Proveedores',
   orders: 'Pedidos',
-  billing: 'Facturación',
+  billing: 'Documentos de venta',
   products: 'Productos',
   categories: 'Categorías',
   attributes: 'Atributos',
@@ -184,7 +184,8 @@ export default defineComponent({
       for (const permission of permissions.value) {
         const groupKey = permission.group || splitPermissionName(permission.name).group
         const groupLabel =
-          permission.groupLabel ||
+          // OCULTO_FACTURACION_ELECTRONICA: conservar el nombre del módulo aunque la API envíe Facturación.
+          (groupKey === 'billing' ? GROUP_LABELS.billing : permission.groupLabel) ||
           GROUP_LABELS[groupKey] ||
           humanize(groupKey)
         const itemLabel =

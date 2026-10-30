@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Confecciones Erika</string>
+    <string name="title_activity_main">Confecciones Erika</string>
+    <string name="package_name">pe.confeccioneserika.erp</string>
+    <string name="custom_url_scheme">pe.confeccioneserika.erp</string>
+</resources>

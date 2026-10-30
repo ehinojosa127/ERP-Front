@@ -3,9 +3,14 @@ import { defineComponent, ref, watch, type PropType } from 'vue'
 import VButton from '@/components/base/button/VButton.vue'
 import VModal from '@/components/base/modal/VModal.vue'
 
-import { downloadAuthenticatedFile } from '@/utils/download.util'
+import { isNativeApp } from '@/core/shared/native/bootstrap-native'
+import {
+  downloadAuthenticatedFile,
+  downloadLocalBlob,
+} from '@/utils/download.util'
 import { normalizeError } from '@/utils/error-normalizer.util'
 import {
+  canInlinePreviewInApp,
   canPreviewFile,
   fetchAuthenticatedBlob,
   getPreviewKind,
@@ -43,14 +48,18 @@ export default defineComponent({
   setup(props, { emit }) {
     const isLoading = ref(false)
     const error = ref('')
+    const infoMessage = ref('')
     const objectUrl = ref<string | null>(null)
     const previewKind = ref<PreviewKind | null>(null)
     const resolvedFilename = ref('')
+    const cachedBlob = ref<Blob | null>(null)
 
     async function loadPreview(): Promise<void> {
       revokeObjectUrl()
       error.value = ''
+      infoMessage.value = ''
       previewKind.value = null
+      cachedBlob.value = null
       resolvedFilename.value = props.filename
 
       if (!canPreviewFile(props.filename)) {
@@ -83,7 +92,23 @@ export default defineComponent({
           return
         }
 
-        previewKind.value = getPreviewKind(resolvedFilename.value, contentType)
+        const kind = getPreviewKind(resolvedFilename.value, contentType)
+        cachedBlob.value = blob
+
+        // PDF en APK: el WebView no lo muestra bien; dejamos Descargar/Abrir.
+        if (isNativeApp() && kind === 'pdf') {
+          previewKind.value = null
+          infoMessage.value =
+            'La vista previa de PDF no está disponible en la app. Usa Descargar para abrirlo o guardarlo.'
+          return
+        }
+
+        if (!canInlinePreviewInApp(resolvedFilename.value, contentType)) {
+          error.value = 'Este formato no admite previsualización.'
+          return
+        }
+
+        previewKind.value = kind
         objectUrl.value = URL.createObjectURL(blob)
       } catch (caught) {
         error.value = normalizeError(caught).message
@@ -104,22 +129,28 @@ export default defineComponent({
     }
 
     async function download(): Promise<void> {
-      if (props.file) {
-        const url = URL.createObjectURL(props.file)
-        const anchor = document.createElement('a')
-        anchor.href = url
-        anchor.download = props.file.name
-        anchor.click()
-        URL.revokeObjectURL(url)
-        return
-      }
-
-      if (!props.url) {
-        return
-      }
-
       try {
-        await downloadAuthenticatedFile(props.url, resolvedFilename.value || props.filename)
+        if (cachedBlob.value) {
+          await downloadLocalBlob(
+            cachedBlob.value,
+            resolvedFilename.value || props.filename,
+          )
+          return
+        }
+
+        if (props.file) {
+          await downloadLocalBlob(props.file, props.file.name)
+          return
+        }
+
+        if (!props.url) {
+          return
+        }
+
+        await downloadAuthenticatedFile(
+          props.url,
+          resolvedFilename.value || props.filename,
+        )
       } catch (caught) {
         error.value = normalizeError(caught).message
       }
@@ -131,7 +162,9 @@ export default defineComponent({
         if (!isOpen) {
           revokeObjectUrl()
           error.value = ''
+          infoMessage.value = ''
           previewKind.value = null
+          cachedBlob.value = null
           return
         }
 
@@ -142,6 +175,7 @@ export default defineComponent({
     return {
       isLoading,
       error,
+      infoMessage,
       objectUrl,
       previewKind,
       close,

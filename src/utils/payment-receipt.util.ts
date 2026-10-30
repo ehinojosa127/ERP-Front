@@ -1,6 +1,7 @@
 import { API_ENDPOINTS } from '@/core/shared/constants/api-endpoints.constant'
+import { resolveApiBaseUrl } from '@/core/shared/utils/api-base-url.util'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api'
+const API_BASE = resolveApiBaseUrl()
 
 export function orderPaymentReceiptUrl(
   orderId: number,

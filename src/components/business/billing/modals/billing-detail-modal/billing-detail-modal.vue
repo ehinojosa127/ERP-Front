@@ -1,6 +1,7 @@
 <script lang="ts" src="./billing-detail-modal.ts"></script>
 
 <template>
+  <!-- OCULTO_FACTURACION_ELECTRONICA: se conservan bloques SUNAT y descargas XML/CDR. -->
   <VModal
     :model-value="modelValue"
     title="Detalle del comprobante"
@@ -72,7 +73,7 @@
               }}
             </VBadge>
           </div>
-          <div v-if="!document.internal">
+          <div v-if="SHOW_ELECTRONIC_BILLING && !document.internal">
             <p class="text-xs text-muted">Estado SUNAT</p>
             <VBadge :variant="billingSunatStatusBadge(document.sunatStatus)">
               {{
@@ -86,7 +87,7 @@
 
         <section
           v-if="
-            document.sunatStatus &&
+            SHOW_ELECTRONIC_BILLING && document.sunatStatus &&
             document.sunatStatus !== 'accepted' &&
             (document.sunatCode || document.sunatDescription)
           "
@@ -162,7 +163,7 @@
             Descargar PDF
           </VButton>
           <VButton
-            v-if="!document.internal"
+            v-if="SHOW_ELECTRONIC_BILLING && !document.internal"
             v-permission="xmlPermission"
             size="sm"
             variant="secondary"
@@ -171,7 +172,7 @@
             Descargar XML
           </VButton>
           <VButton
-            v-if="!document.internal"
+            v-if="SHOW_ELECTRONIC_BILLING && !document.internal"
             v-permission="cdrPermission"
             size="sm"
             variant="secondary"

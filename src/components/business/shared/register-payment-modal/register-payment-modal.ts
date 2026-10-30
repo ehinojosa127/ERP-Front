@@ -1,3 +1,5 @@
+// OCULTO_FACTURACION_ELECTRONICA: filtrar también las opciones recibidas del pedido.
+import { SHOW_ELECTRONIC_BILLING, isVisibleBillingKind } from '@/core/billing/constants/billing-visibility.constant'
 import {
   computed,
   defineComponent,
@@ -121,7 +123,7 @@ export default defineComponent({
     const concept = ref('')
     const conceptTouched = ref(false)
     const emitDocument = ref(false)
-    const documentKind = ref('receipt')
+    const documentKind = ref(SHOW_ELECTRONIC_BILLING ? 'receipt' : 'sales_note')
     const paymentCondition = ref<PaymentCondition>('cash')
     const isLocalPreviewOpen = ref(false)
 
@@ -138,7 +140,7 @@ export default defineComponent({
     )
 
     const enabledBillingOptions = computed(() =>
-      props.billingOptions.filter((option) => !option.disabled),
+      props.billingOptions.filter((option) => !option.disabled && isVisibleBillingKind(option.value)),
     )
 
     const isFullPayment = computed(() => {
@@ -189,7 +191,7 @@ export default defineComponent({
       conceptTouched.value = false
       emitDocument.value = false
       documentKind.value =
-        enabledBillingOptions.value[0]?.value ?? 'receipt'
+        enabledBillingOptions.value[0]?.value ?? (SHOW_ELECTRONIC_BILLING ? 'receipt' : 'sales_note')
       paymentCondition.value = 'cash'
     }
 
@@ -224,7 +226,7 @@ export default defineComponent({
         )
       }
 
-      if (props.enableBilling && emitDocument.value && !documentKind.value) {
+      if (props.enableBilling && emitDocument.value && !enabledBillingOptions.value.some(option => option.value === documentKind.value)) {
         errors.documentKind = 'Selecciona el tipo de comprobante.'
       }
 

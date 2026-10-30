@@ -17,6 +17,7 @@ import {
 import type { ApiEnvelope } from '@/core/shared/entities/api-response.entity'
 import type { SessionTokensResponse } from '@/core/shared/entities/session-tokens.entity'
 import { HTTP_STATUS } from '@/core/shared/enums/http-status.enum'
+import { resolveApiBaseUrl } from '@/core/shared/utils/api-base-url.util'
 import {
   authenticationError,
   normalizeError,
@@ -214,5 +215,5 @@ export class HttpAdapter {
 }
 
 export const httpAdapter = new HttpAdapter({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api',
+  baseURL: resolveApiBaseUrl(),
 })

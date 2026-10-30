@@ -5,6 +5,7 @@ import { registerDirectives } from '@/directives'
 import router from '@/router'
 import { ROUTES } from '@/router/routes.constants'
 import { httpAdapter } from '@/core/shared/adapters/http.adapter'
+import { bootstrapNativeShell } from '@/core/shared/native/bootstrap-native'
 import { useAuthStore } from '@/stores/auth/auth.store'
 import { useThemeStore } from '@/stores/settings/theme.store'
 import '@/app.css'
@@ -33,4 +34,6 @@ httpAdapter.onSessionExpired(async () => {
   }
 })
 
-app.mount('#app')
+void bootstrapNativeShell().finally(() => {
+  app.mount('#app')
+})

@@ -1,9 +1,10 @@
 <script lang="ts" src="./order-billing-section.ts"></script>
 
 <template>
+  <!-- OCULTO_FACTURACION_ELECTRONICA: se conservan bloques SUNAT y descargas XML/CDR. -->
   <section class="flex flex-col gap-3 rounded-lg border border-border-default p-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <h3 class="text-sm font-semibold text-foreground">Facturación</h3>
+      <h3 class="text-sm font-semibold text-foreground">Documentos de venta</h3>
       <VButton
         v-if="!hasDocument && !isReadonly"
         v-permission="issuePermission"
@@ -16,20 +17,20 @@
       </VButton>
     </div>
 
-    <p v-if="isLoading" class="text-sm text-muted">Cargando facturación…</p>
+    <p v-if="isLoading" class="text-sm text-muted">Cargando documentos de venta…</p>
 
     <VAlert v-if="actionError" :message="actionError" />
     <VAlert
-      v-if="info?.billingError"
+      v-if="SHOW_ELECTRONIC_BILLING && info?.billingError"
       :message="info.billingError"
     />
     <VAlert
-      v-if="info?.warning"
+      v-if="SHOW_ELECTRONIC_BILLING && info?.warning"
       :message="info.warning"
     />
 
     <div
-      v-if="info?.sunatRejected"
+      v-if="SHOW_ELECTRONIC_BILLING && info?.sunatRejected"
       class="rounded-lg border border-[var(--color-danger)]/30 bg-[var(--color-danger)]/5 p-3 text-sm"
     >
       <p class="font-semibold text-[var(--color-danger)]">
@@ -60,7 +61,7 @@
           }}
         </VBadge>
       </div>
-      <div v-if="!activeDocument.internal">
+      <div v-if="SHOW_ELECTRONIC_BILLING && !activeDocument.internal">
         <p class="text-xs uppercase tracking-wide text-muted">Estado SUNAT</p>
         <VBadge :variant="billingSunatStatusBadge(activeDocument.sunatStatus)">
           {{
@@ -109,7 +110,7 @@
         Ver PDF
       </VButton>
       <VButton
-        v-if="!activeDocument.internal"
+        v-if="SHOW_ELECTRONIC_BILLING && !activeDocument.internal"
         v-permission="xmlPermission"
         size="sm"
         variant="ghost"
@@ -118,7 +119,7 @@
         Descargar XML
       </VButton>
       <VButton
-        v-if="!activeDocument.internal"
+        v-if="SHOW_ELECTRONIC_BILLING && !activeDocument.internal"
         v-permission="cdrPermission"
         size="sm"
         variant="ghost"
@@ -135,7 +136,7 @@
       size="md"
     >
       <VAlert
-        v-if="!billingAvailable"
+        v-if="SHOW_ELECTRONIC_BILLING && !billingAvailable"
         message="El servicio de facturación no está disponible temporalmente."
         class="mb-3"
       />
@@ -152,7 +153,7 @@
           <VButton
             v-permission="issuePermission"
             :loading="isIssuing"
-            :disabled="!selectedKind || !billingAvailable"
+            :disabled="!selectedKind || !kindOptions.some(option => option.value === selectedKind && !option.disabled) || (SHOW_ELECTRONIC_BILLING && !billingAvailable)"
             @click="issueDocument"
           >
             Emitir

@@ -68,7 +68,7 @@ const appRoutes: RouteRecordRaw[] = [
     name: ROUTES.BILLING.LIST.NAME,
     component: () => import('@/views/billing/BillingView.vue'),
     meta: {
-      title: 'Facturación',
+      title: 'Documentos de venta',
       permissions: PERMISSION_REQUIREMENTS.BILLING_VIEW.permissions,
       mode: PERMISSION_REQUIREMENTS.BILLING_VIEW.mode,
     },

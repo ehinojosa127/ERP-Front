@@ -1,3 +1,5 @@
+import { fetchAuthenticatedBlobNative } from '@/core/shared/native/native-files'
+import { isNativeApp } from '@/core/shared/native/bootstrap-native'
 import { tokenStorage } from '@/core/shared/adapters/token-storage.adapter'
 
 export type PreviewKind = 'pdf' | 'image'
@@ -37,6 +39,27 @@ export function canPreviewFile(
   return getPreviewKind(filename, mimeType) !== null
 }
 
+/**
+ * En Capacitor, el WebView de Android no renderiza PDF en iframe de forma fiable.
+ * Las imágenes sí se pueden previsualizar in-app.
+ */
+export function canInlinePreviewInApp(
+  filename: string,
+  mimeType?: string | null,
+): boolean {
+  const kind = getPreviewKind(filename, mimeType)
+
+  if (!kind) {
+    return false
+  }
+
+  if (isNativeApp() && kind === 'pdf') {
+    return false
+  }
+
+  return true
+}
+
 export interface AuthenticatedBlobResult {
   blob: Blob
   contentType: string
@@ -47,6 +70,10 @@ export async function fetchAuthenticatedBlob(
   url: string,
   filename: string,
 ): Promise<AuthenticatedBlobResult> {
+  if (isNativeApp()) {
+    return fetchAuthenticatedBlobNative(url, filename)
+  }
+
   const accessToken = tokenStorage.getAccessToken()
   const headers: Record<string, string> = {
     Accept: 'application/octet-stream,*/*',

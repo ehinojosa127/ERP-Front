@@ -11,7 +11,8 @@
         <th class="px-4 py-2.5 text-left">Fecha</th>
         <th class="px-4 py-2.5 text-left">Total</th>
         <th class="px-4 py-2.5 text-left">Estado</th>
-        <th class="px-4 py-2.5 text-left">SUNAT</th>
+        <!-- OCULTO_FACTURACION_ELECTRONICA: columna y acciones SUNAT. -->
+        <th v-if="SHOW_ELECTRONIC_BILLING" class="px-4 py-2.5 text-left">SUNAT</th>
         <th class="whitespace-nowrap px-4 py-2.5 text-center">Acciones</th>
       </tr>
     </template>
@@ -43,7 +44,7 @@
           {{ documentStatusLabel(item) }}
         </VBadge>
       </td>
-      <td class="px-4 py-2.5">
+      <td v-if="SHOW_ELECTRONIC_BILLING" class="px-4 py-2.5">
         <VBadge :variant="billingSunatStatusBadge(item.internal ? null : item.sunatStatus)">
           {{ sunatStatusLabel(item) }}
         </VBadge>
@@ -63,7 +64,7 @@
             </VButton>
           </VTooltip>
 
-          <VTooltip v-if="item.canRetry" text="Reintentar envío">
+          <VTooltip v-if="SHOW_ELECTRONIC_BILLING && item.canRetry" text="Reintentar envío">
             <VButton
               v-permission="retryPermission"
               variant="ghost"
@@ -77,7 +78,7 @@
             </VButton>
           </VTooltip>
 
-          <VTooltip v-if="item.canConsult && !item.internal" text="Consultar SUNAT">
+          <VTooltip v-if="SHOW_ELECTRONIC_BILLING && item.canConsult && !item.internal" text="Consultar SUNAT">
             <VButton
               v-permission="consultPermission"
               variant="ghost"
@@ -105,7 +106,7 @@
             </VButton>
           </VTooltip>
 
-          <VTooltip v-if="item.canCancel && !item.internal" text="Dar de baja">
+          <VTooltip v-if="SHOW_ELECTRONIC_BILLING && item.canCancel && !item.internal" text="Dar de baja">
             <VButton
               v-permission="cancelPermission"
               variant="ghost"

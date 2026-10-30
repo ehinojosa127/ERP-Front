@@ -11,6 +11,7 @@ import {
 import type { AuthUser } from '@/core/auth/entities/view/auth-user.view'
 import { AuthService } from '@/core/auth/services/auth.service'
 import { tokenStorage } from '@/core/shared/adapters/token-storage.adapter'
+import { resolveMediaUrl } from '@/core/shared/utils/api-base-url.util'
 import { ApiError } from '@/core/shared/entities/api-error.entity'
 import {
   AUTH_STATUS,
@@ -93,7 +94,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function setAvatarUrl(url: string | null): void {
-    avatarUrl.value = url
+    // Absolutiza `/storage/...` en Capacitor; en web relativo no cambia.
+    avatarUrl.value = resolveMediaUrl(url)
   }
 
   function clearSession(): void {

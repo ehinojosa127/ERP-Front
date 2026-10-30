@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Capacitor / móvil
+.env.mobile
+.capacitor
+*.keystore
+*.jks
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

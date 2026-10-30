@@ -1,3 +1,5 @@
+// OCULTO_FACTURACION_ELECTRONICA: visibilidad centralizada; lógica electrónica conservada.
+import { SHOW_ELECTRONIC_BILLING, isVisibleBillingKind } from '@/core/billing/constants/billing-visibility.constant'
 import { computed, defineComponent, onMounted, ref } from 'vue'
 import type { SelectOption } from '@/components/base/select/VSelect'
 import VAlert from '@/components/base/feedback/VAlert.vue'
@@ -59,7 +61,7 @@ export default defineComponent({
   } = billingComposable()
 
   const search = ref('')
-  const documentType = ref(DOCUMENT_TYPE_FILTER_ALL)
+  const documentType = ref(SHOW_ELECTRONIC_BILLING ? DOCUMENT_TYPE_FILTER_ALL : 'sales_note')
   const documentStatus = ref(STATUS_FILTER_ALL)
   const sunatStatus = ref(STATUS_FILTER_ALL)
   const isDetailOpen = ref(false)
@@ -85,8 +87,8 @@ export default defineComponent({
   )
 
   const documentTypeOptions = computed<SelectOption[]>(() => [
-    { label: 'Todos los tipos', value: DOCUMENT_TYPE_FILTER_ALL },
-    ...Object.entries(BILLING_DOCUMENT_KIND_LABELS).map(([value, label]) => ({
+    ...(SHOW_ELECTRONIC_BILLING ? [{ label: 'Todos los tipos', value: DOCUMENT_TYPE_FILTER_ALL }] : []),
+    ...Object.entries(BILLING_DOCUMENT_KIND_LABELS).filter(([kind]) => isVisibleBillingKind(kind)).map(([value, label]) => ({
       label,
       value,
     })),
@@ -94,7 +96,7 @@ export default defineComponent({
 
   const documentStatusOptions = computed<SelectOption[]>(() => [
     { label: 'Todos los estados', value: STATUS_FILTER_ALL },
-    ...Object.entries(BILLING_DOCUMENT_STATUS_LABELS).map(([value, label]) => ({
+    ...Object.entries(BILLING_DOCUMENT_STATUS_LABELS).filter(([status]) => SHOW_ELECTRONIC_BILLING || status === 'issued').map(([value, label]) => ({
       label,
       value,
     })),
@@ -131,9 +133,9 @@ export default defineComponent({
       page,
       search: searchTerm.value,
       documentType:
-        documentType.value === DOCUMENT_TYPE_FILTER_ALL
-          ? undefined
-          : documentType.value,
+        !SHOW_ELECTRONIC_BILLING
+          ? 'sales_note'
+          : documentType.value === DOCUMENT_TYPE_FILTER_ALL ? undefined : documentType.value,
       documentStatus:
         documentStatus.value === STATUS_FILTER_ALL
           ? undefined
@@ -151,7 +153,7 @@ export default defineComponent({
 
   async function clearFilters(): Promise<void> {
     search.value = ''
-    documentType.value = DOCUMENT_TYPE_FILTER_ALL
+    documentType.value = SHOW_ELECTRONIC_BILLING ? DOCUMENT_TYPE_FILTER_ALL : 'sales_note'
     documentStatus.value = STATUS_FILTER_ALL
     sunatStatus.value = STATUS_FILTER_ALL
     await loadList(FIRST_PAGE)
@@ -318,6 +320,7 @@ export default defineComponent({
   })
 
   return {
+    SHOW_ELECTRONIC_BILLING,
     documents,
     errorMessage,
     listStatus,
