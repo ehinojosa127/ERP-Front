@@ -22,10 +22,8 @@ import ProductTable from '@/components/business/inventory/products/product-table
 import { products } from '@/composables/products/products.composable'
 
 import { CategoriesService } from '@/core/categories/services/categories.service'
-import {
-  FIRST_PAGE,
-  LOOKUP_PAGE_SIZE,
-} from '@/core/shared/constants/pagination.constant'
+import { loadLookupOptions } from '@/core/shared/utils/load-lookup-options.util'
+import { LOOKUP_PAGE_SIZE } from '@/core/shared/constants/pagination.constant'
 import { PERMISSION_REQUIREMENTS } from '@/core/shared/constants/permissions.constant'
 import type { Product } from '@/core/products/entities/view/product.view'
 
@@ -141,10 +139,7 @@ export default defineComponent({
     })
 
     async function loadCategoryOptions(): Promise<void> {
-      const result = await categoriesService.getCategories({
-        page: FIRST_PAGE,
-        perPage: LOOKUP_PAGE_SIZE,
-      })
+      const result = await loadLookupOptions((page) => categoriesService.getCategories({ page, perPage: LOOKUP_PAGE_SIZE }))
 
       categoryOptions.value = [
         { label: 'Todas las categorías', value: CATEGORY_FILTER_ALL },

@@ -13,6 +13,7 @@
             @clear="emit('clearSupplier')"
           >
             <VSelect
+              searchable
               id="purchases-supplier-filter"
               :model-value="supplier"
               name="supplier_filter"

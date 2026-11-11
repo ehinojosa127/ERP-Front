@@ -13,6 +13,7 @@
             @clear="emit('clearCustomer')"
           >
             <VSelect
+              searchable
               id="orders-customer-filter"
               :model-value="customer"
               name="customer_filter"

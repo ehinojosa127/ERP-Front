@@ -33,6 +33,7 @@
       </div>
 
       <VSelect
+        searchable
         id="user-role"
         v-model="form.roleId"
         label="Rol"

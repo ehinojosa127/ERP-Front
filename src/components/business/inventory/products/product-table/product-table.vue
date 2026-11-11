@@ -14,6 +14,7 @@
             @clear="emit('clearCategory')"
           >
             <VSelect
+              searchable
               id="products-category-filter"
               :model-value="category"
               name="category_filter"

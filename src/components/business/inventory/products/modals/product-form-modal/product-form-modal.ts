@@ -30,10 +30,8 @@ import { CategoriesService } from '@/core/categories/services/categories.service
 import type { ProductDetailInput } from '@/core/products/entities/command/product.commands'
 import type { Product } from '@/core/products/entities/view/product.view'
 import type { ApiError } from '@/core/shared/entities/api-error.entity'
-import {
-  FIRST_PAGE,
-  LOOKUP_PAGE_SIZE,
-} from '@/core/shared/constants/pagination.constant'
+import { loadLookupOptions } from '@/core/shared/utils/load-lookup-options.util'
+import { LOOKUP_PAGE_SIZE } from '@/core/shared/constants/pagination.constant'
 import { PERMISSION_REQUIREMENTS } from '@/core/shared/constants/permissions.constant'
 
 import { normalizeError } from '@/utils/error-normalizer.util'
@@ -165,14 +163,8 @@ export default defineComponent({
 
     async function loadLookups(): Promise<void> {
       const [categoriesResult, attributesResult] = await Promise.all([
-        categoriesService.getCategories({
-          page: FIRST_PAGE,
-          perPage: LOOKUP_PAGE_SIZE,
-        }),
-        attributesService.getAttributes({
-          page: FIRST_PAGE,
-          perPage: LOOKUP_PAGE_SIZE,
-        }),
+        loadLookupOptions((page) => categoriesService.getCategories({ page, perPage: LOOKUP_PAGE_SIZE })),
+        loadLookupOptions((page) => attributesService.getAttributes({ page, perPage: LOOKUP_PAGE_SIZE })),
       ])
 
       categoryOptions.value = categoriesResult.items.map((item) => ({

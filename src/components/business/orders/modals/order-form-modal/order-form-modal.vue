@@ -25,6 +25,7 @@
             />
           </div>
           <VSelect
+            searchable
             id="order-customer"
             v-model="form.customerId"
             name="customer_id"
@@ -109,6 +110,7 @@
                 />
               </div>
               <VSelect
+                searchable
                 :id="`order-supplier-${detail.localId}`"
                 v-model="detail.supplierId"
                 :name="`supplier_${detail.localId}`"
@@ -134,6 +136,7 @@
                   />
                 </div>
                 <VSelect
+                  searchable
                   :id="`order-product-${detail.localId}`"
                   v-model="detail.productId"
                   :name="`product_${detail.localId}`"

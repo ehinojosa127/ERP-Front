@@ -77,6 +77,7 @@
             />
           </div>
           <VSelect
+            searchable
             id="product-category"
             v-model="form.categoryId"
             name="category_id"
@@ -133,6 +134,7 @@
               />
             </div>
             <VSelect
+              searchable
               :id="`product-detail-attribute-${detail.localId}`"
               v-model="detail.attributeId"
               :name="`attribute_${detail.localId}`"

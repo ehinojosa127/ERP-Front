@@ -25,10 +25,8 @@ import type { Order } from '@/core/orders/entities/view/order.view'
 import type { Product } from '@/core/products/entities/view/product.view'
 import { ProductsService } from '@/core/products/services/products.service'
 import type { ApiError } from '@/core/shared/entities/api-error.entity'
-import {
-  FIRST_PAGE,
-  LOOKUP_PAGE_SIZE,
-} from '@/core/shared/constants/pagination.constant'
+import { loadLookupOptions } from '@/core/shared/utils/load-lookup-options.util'
+import { LOOKUP_PAGE_SIZE } from '@/core/shared/constants/pagination.constant'
 import { PERMISSION_REQUIREMENTS } from '@/core/shared/constants/permissions.constant'
 import { orders } from '@/composables/orders/orders.composable'
 import {
@@ -280,18 +278,9 @@ export default defineComponent({
   async function loadLookups(): Promise<void> {
     const [customersResult, productsResult, suppliersResult] =
       await Promise.all([
-        customersService.getCustomers({
-          page: FIRST_PAGE,
-          perPage: LOOKUP_PAGE_SIZE,
-        }),
-        productsService.getProducts({
-          page: FIRST_PAGE,
-          perPage: LOOKUP_PAGE_SIZE,
-        }),
-        suppliersService.getSuppliers({
-          page: FIRST_PAGE,
-          perPage: LOOKUP_PAGE_SIZE,
-        }),
+        loadLookupOptions((page) => customersService.getCustomers({ page, perPage: LOOKUP_PAGE_SIZE })),
+        loadLookupOptions((page) => productsService.getProducts({ page, perPage: LOOKUP_PAGE_SIZE })),
+        loadLookupOptions((page) => suppliersService.getSuppliers({ page, perPage: LOOKUP_PAGE_SIZE })),
       ])
 
     customerOptions.value = customersResult.items.map((item: Customer) => ({

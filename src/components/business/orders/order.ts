@@ -19,10 +19,8 @@ import {
 } from '@/core/customers/entities/view/customer.view'
 import { CustomersService } from '@/core/customers/services/customers.service'
 import type { Order } from '@/core/orders/entities/view/order.view'
-import {
-  FIRST_PAGE,
-  LOOKUP_PAGE_SIZE,
-} from '@/core/shared/constants/pagination.constant'
+import { loadLookupOptions } from '@/core/shared/utils/load-lookup-options.util'
+import { LOOKUP_PAGE_SIZE } from '@/core/shared/constants/pagination.constant'
 import { PERMISSION_REQUIREMENTS } from '@/core/shared/constants/permissions.constant'
 import {
   ORDER_STATUS,
@@ -231,10 +229,7 @@ export default defineComponent({
   ]
 
   async function loadCustomerOptions(): Promise<void> {
-    const result = await customersService.getCustomers({
-      page: FIRST_PAGE,
-      perPage: LOOKUP_PAGE_SIZE,
-    })
+    const result = await loadLookupOptions((page) => customersService.getCustomers({ page, perPage: LOOKUP_PAGE_SIZE }))
 
     customerOptions.value = [
       { label: 'Todos los clientes', value: CUSTOMER_FILTER_ALL },

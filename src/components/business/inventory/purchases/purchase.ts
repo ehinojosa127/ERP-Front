@@ -21,10 +21,8 @@ import PurchaseTable from '@/components/business/inventory/purchases/purchase-ta
 import { purchases } from '@/composables/purchases/purchases.composable'
 
 import type { Purchase } from '@/core/purchases/entities/view/purchase.view'
-import {
-  FIRST_PAGE,
-  LOOKUP_PAGE_SIZE,
-} from '@/core/shared/constants/pagination.constant'
+import { loadLookupOptions } from '@/core/shared/utils/load-lookup-options.util'
+import { LOOKUP_PAGE_SIZE } from '@/core/shared/constants/pagination.constant'
 import { PERMISSION_REQUIREMENTS } from '@/core/shared/constants/permissions.constant'
 import {
   PAYMENT_STATUS,
@@ -208,10 +206,7 @@ export default defineComponent({
     ]
 
     async function loadSupplierOptions(): Promise<void> {
-      const result = await suppliersService.getSuppliers({
-        page: FIRST_PAGE,
-        perPage: LOOKUP_PAGE_SIZE,
-      })
+      const result = await loadLookupOptions((page) => suppliersService.getSuppliers({ page, perPage: LOOKUP_PAGE_SIZE }))
 
       supplierOptions.value = [
         { label: 'Todos los proveedores', value: SUPPLIER_FILTER_ALL },
